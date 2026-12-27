@@ -60,7 +60,7 @@ services:
 
   ui:
     <<: *app
-    command: streamlit run opspilot/ui.py --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false
+    command: streamlit run opspilot/ui.py --server.address 0.0.0.0 --server.headless true --browser.serverAddress localhost --browser.gatherUsageStats false
     environment:
       <<: *env
       PYTHONPATH: /app

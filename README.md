@@ -57,7 +57,7 @@ The graph is the supervisor. Routing and safety rules are ordinary code, so a mo
 | `opspilot/tools.py` | MCP client with timeouts, one retry for reads, and the audit trail |
 | `opspilot/rag.py` | Document chunking, indexing, search and ranking |
 | `opspilot/tracing.py` | OpenTelemetry setup |
-| `opspilot/db.py` | Incidents, approvals, tickets and audit records |
+| `opspilot/db.py` | Incidents, approvals, tickets, feedback and audit records |
 | `opspilot/llm.py` | Claude, or the scripted answers |
 | `opspilot/api.py`, `opspilot/ui.py` | HTTP API and web page |
 | `kb/`, `scenarios/` | Sample documents and incidents |

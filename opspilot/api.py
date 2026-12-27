@@ -34,6 +34,10 @@ class Decision(BaseModel):
     approve: bool
 
 
+class Feedback(BaseModel):
+    helpful: bool
+
+
 def current_role(request: Request, credentials: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]) -> str:
     for role, token in request.app.state.tokens.items():
         if hmac.compare_digest(credentials.credentials.encode(), token.encode()):
@@ -96,6 +100,7 @@ def create_app(db: Database, graph, tokens: dict[str, str]) -> FastAPI:
             "state": state,
             "approval": db.approval(str(incident_id)),
             "tool_calls": db.tool_calls(str(incident_id)),
+            "feedback": db.feedback(str(incident_id)),
         }
 
     @app.post("/incidents/{incident_id}/decision", status_code=202)
@@ -106,6 +111,13 @@ def create_app(db: Database, graph, tokens: dict[str, str]) -> FastAPI:
         db.set_status(str(incident_id), "running")
         tasks.add_task(advance, str(incident_id), Command(resume=True))
         return {"status": "approved" if body.approve else "declined"}
+
+    @app.put("/incidents/{incident_id}/feedback")
+    def give_feedback(incident_id: UUID, body: Feedback, user: Annotated[str, Depends(current_role)]):
+        if load(incident_id)["status"] != "done":
+            raise HTTPException(409, "Feedback opens once the incident is done")
+        db.set_feedback(str(incident_id), user, body.helpful)
+        return {"helpful": body.helpful}
 
     return app
 

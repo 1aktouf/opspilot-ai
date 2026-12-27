@@ -63,6 +63,14 @@ if state.get("report"):
     st.subheader("Summary")
     st.write(state["report"])
 
+if incident["status"] == "done":
+    saved = incident["feedback"].get(me["role"])
+    st.caption("Was this helpful?")
+    choice = st.feedback("thumbs", key=f"feedback-{incident['id']}", default=None if saved is None else int(saved))
+    if choice is not None and bool(choice) != saved:
+        api("PUT", f"/incidents/{incident['id']}/feedback", json={"helpful": bool(choice)})
+        st.toast("Thanks, your feedback was saved.")
+
 if state.get("withheld"):
     st.warning(f"Action blocked: {state['withheld']}.")
 

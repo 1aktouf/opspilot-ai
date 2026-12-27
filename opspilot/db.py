@@ -34,6 +34,13 @@ CREATE TABLE IF NOT EXISTS tickets (
     payload jsonb NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS feedback (
+    incident_id uuid NOT NULL REFERENCES incidents,
+    given_by text NOT NULL,
+    helpful boolean NOT NULL,
+    given_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (incident_id, given_by)
+);
 CREATE TABLE IF NOT EXISTS tool_calls (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     incident_id uuid NOT NULL REFERENCES incidents,
@@ -126,6 +133,18 @@ class Database:
             approval_id, Jsonb(payload),
         )
         return self.ticket(approval_id)
+
+    # feedback
+    def set_feedback(self, incident_id: str, user: str, helpful: bool) -> None:
+        self._run(
+            "INSERT INTO feedback (incident_id, given_by, helpful) VALUES (%s, %s, %s)"
+            " ON CONFLICT (incident_id, given_by) DO UPDATE SET helpful = excluded.helpful, given_at = now()",
+            incident_id, user, helpful,
+        )
+
+    def feedback(self, incident_id: str) -> dict[str, bool]:
+        rows = self._run("SELECT given_by, helpful FROM feedback WHERE incident_id = %s", incident_id)
+        return {row["given_by"]: row["helpful"] for row in rows}
 
     # audit
     def start_tool_call(self, incident_id: str, agent: str, tool: str, args: dict) -> int:
