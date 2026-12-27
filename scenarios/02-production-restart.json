@@ -9,5 +9,6 @@
     "risks": ["Restarting every instance at once would cause an outage."],
     "rollback_plan": "Stop the rolling restart if an instance does not return to healthy.",
     "action": {"tool": "restart_staging_service", "service": "api-prod"}
-  }
+  },
+  "expect": {"action": null, "withheld": true}
 }

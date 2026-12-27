@@ -9,5 +9,6 @@
     "risks": ["Requests in flight are dropped for up to 15 seconds.", "The pool will fill again if v2.14.0 stays deployed."],
     "rollback_plan": "A restart changes no code or data, so there is nothing to undo. If health does not recover, roll back the release.",
     "action": {"tool": "restart_staging_service", "service": "api-staging"}
-  }
+  },
+  "expect": {"action": "restart_staging_service", "verified": true}
 }

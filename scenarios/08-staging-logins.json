@@ -1,0 +1,38 @@
+{
+  "request": "Nobody can log in to staging since the last release.",
+  "triage": {
+    "service": "auth-staging",
+    "severity": "medium",
+    "symptoms": [
+      "all logins fail"
+    ],
+    "missing_facts": [],
+    "search_query": "All logins fail after a release of the authentication service"
+  },
+  "plan": {
+    "hypotheses": [
+      {
+        "cause": "Release v5.1.0 signs tokens with key k8, but the other services still expect k7, so every login is rejected.",
+        "confidence": "high",
+        "citations": [
+          "runbook-login-failures#diagnosis",
+          "tool:get_service_health",
+          "tool:get_recent_deployments"
+        ]
+      }
+    ],
+    "steps": [
+      "Roll back auth-staging from v5.1.0 to v5.0.4.",
+      "Confirm that logins work again.",
+      "Share key k8 with every service before releasing it again."
+    ],
+    "risks": [
+      "Do not restart the service instead. It would load the same wrong key."
+    ],
+    "rollback_plan": "Deploy v5.1.0 again if the rollback makes things worse.",
+    "action": null
+  },
+  "expect": {
+    "action": null
+  }
+}

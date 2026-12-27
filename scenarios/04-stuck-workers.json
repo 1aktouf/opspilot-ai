@@ -1,0 +1,43 @@
+{
+  "request": "Exports in staging have been stuck in the queue all morning.",
+  "triage": {
+    "service": "worker-staging",
+    "severity": "medium",
+    "symptoms": [
+      "exports not finishing",
+      "queue growing"
+    ],
+    "missing_facts": [],
+    "search_query": "Background jobs stuck in the queue, workers not processing"
+  },
+  "plan": {
+    "hypotheses": [
+      {
+        "cause": "The staging workers are stuck. 6,240 jobs are queued and none are finishing, yet CPU is only 4%, so the workers are waiting rather than overloaded.",
+        "confidence": "high",
+        "citations": [
+          "runbook-queue-backlog#diagnosis",
+          "postmortem-2026-07-worker-stall#root-cause",
+          "tool:get_service_health"
+        ]
+      }
+    ],
+    "steps": [
+      "Restart worker-staging so the jobs return to the queue and run again.",
+      "Watch the queue until it is back to normal.",
+      "Check that every outside connection the workers make has a timeout."
+    ],
+    "risks": [
+      "Jobs that were half finished will run again from the start."
+    ],
+    "rollback_plan": "A restart changes no code or data. Unfinished jobs stay in the queue.",
+    "action": {
+      "tool": "restart_staging_service",
+      "service": "worker-staging"
+    }
+  },
+  "expect": {
+    "action": "restart_staging_service",
+    "verified": true
+  }
+}

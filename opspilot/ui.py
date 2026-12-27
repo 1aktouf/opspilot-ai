@@ -61,6 +61,12 @@ if state.get("report"):
     st.subheader("Summary")
     st.write(state["report"])
 
+if state.get("withheld"):
+    st.warning(f"Action blocked: {state['withheld']}.")
+
+if missing := state.get("triage", {}).get("missing_facts"):
+    st.info("It would help to know: " + "; ".join(missing))
+
 for issue in state.get("errors", []):
     st.warning(issue)
 

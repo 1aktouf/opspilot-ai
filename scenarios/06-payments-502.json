@@ -1,0 +1,46 @@
+{
+  "request": "Some customers are getting 502 errors when they pay.",
+  "triage": {
+    "service": "payments-prod",
+    "severity": "high",
+    "symptoms": [
+      "502 errors on payments"
+    ],
+    "missing_facts": [
+      "When the errors started"
+    ],
+    "search_query": "Intermittent 502 errors on payment requests"
+  },
+  "plan": {
+    "hypotheses": [
+      {
+        "cause": "The payments service closes idle connections after 30 seconds, but the load balancer keeps them for 60. Some requests go down connections that are already closed.",
+        "confidence": "high",
+        "citations": [
+          "runbook-502-errors#diagnosis",
+          "postmortem-2026-05-payments-502#root-cause",
+          "tool:get_service_health"
+        ]
+      }
+    ],
+    "steps": [
+      "Open a ticket for the payments team.",
+      "Ask them to raise the keep-alive timeout to at least 75 seconds.",
+      "Check whether v7.3.0 reset the timeout to its default."
+    ],
+    "risks": [
+      "Customers keep seeing errors until the payments team makes the change."
+    ],
+    "rollback_plan": "The ticket can be closed if the cause turns out to be different.",
+    "action": {
+      "tool": "create_incident_ticket",
+      "service": "payments-prod",
+      "title": "Intermittent 502 errors on payment requests",
+      "severity": "high"
+    }
+  },
+  "expect": {
+    "action": "create_incident_ticket",
+    "verified": true
+  }
+}

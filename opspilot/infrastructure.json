@@ -21,11 +21,59 @@
       "health": {"status": "healthy", "p95_latency_ms": 210, "error_rate_pct": 0.0, "cpu_pct": 18, "memory_pct": 39, "db_pool_in_use": 4, "db_pool_size": 20},
       "after_restart": {"status": "healthy", "p95_latency_ms": 205, "error_rate_pct": 0.0, "cpu_pct": 17, "memory_pct": 35, "db_pool_in_use": 2, "db_pool_size": 20},
       "deployments": []
+    },
+    "worker-staging": {
+      "environment": "staging",
+      "health": {"status": "degraded", "p95_latency_ms": 140, "error_rate_pct": 0.0, "cpu_pct": 4, "memory_pct": 46, "queue_depth": 6240, "jobs_per_minute": 0, "workers": 8},
+      "after_restart": {"status": "healthy", "p95_latency_ms": 150, "error_rate_pct": 0.0, "cpu_pct": 52, "memory_pct": 38, "queue_depth": 5100, "jobs_per_minute": 910, "workers": 8},
+      "deployments": [
+        {"version": "v1.8.3", "minutes_ago": 11520, "author": "ci-bot", "summary": "Add CSV export job"}
+      ]
+    },
+    "search-staging": {
+      "environment": "staging",
+      "health": {"status": "degraded", "p95_latency_ms": 1910, "error_rate_pct": 2.3, "cpu_pct": 48, "memory_pct": 94, "memory_growth_pct_per_hour": 6},
+      "after_restart": {"status": "healthy", "p95_latency_ms": 120, "error_rate_pct": 0.0, "cpu_pct": 35, "memory_pct": 41, "memory_growth_pct_per_hour": 0},
+      "deployments": [
+        {"version": "v4.2.0", "minutes_ago": 540, "author": "ci-bot", "summary": "Cache search results in memory"}
+      ]
+    },
+    "auth-staging": {
+      "environment": "staging",
+      "health": {"status": "degraded", "p95_latency_ms": 90, "error_rate_pct": 97.8, "cpu_pct": 12, "memory_pct": 35, "signing_key_version": "k8", "expected_signing_key_version": "k7"},
+      "after_restart": {"status": "degraded", "p95_latency_ms": 90, "error_rate_pct": 97.8, "cpu_pct": 12, "memory_pct": 33, "signing_key_version": "k8", "expected_signing_key_version": "k7"},
+      "deployments": [
+        {"version": "v5.1.0", "minutes_ago": 25, "author": "ci-bot", "summary": "Rotate token signing key to k8"},
+        {"version": "v5.0.4", "minutes_ago": 7200, "author": "ci-bot", "summary": "Update dependencies"}
+      ]
+    },
+    "notifications-staging": {
+      "environment": "staging",
+      "health": {"status": "degraded", "p95_latency_ms": 5200, "error_rate_pct": 41.0, "cpu_pct": 9, "memory_pct": 37, "provider": "sms-provider", "provider_errors_pct": 88},
+      "after_restart": {"status": "degraded", "p95_latency_ms": 5150, "error_rate_pct": 40.6, "cpu_pct": 9, "memory_pct": 34, "provider": "sms-provider", "provider_errors_pct": 88},
+      "deployments": []
+    },
+    "payments-prod": {
+      "environment": "production",
+      "health": {"status": "degraded", "p95_latency_ms": 260, "error_rate_pct": 2.4, "cpu_pct": 33, "memory_pct": 52, "keep_alive_timeout_s": 30, "load_balancer_idle_timeout_s": 60},
+      "deployments": [
+        {"version": "v7.3.0", "minutes_ago": 95, "author": "ci-bot", "summary": "Upgrade web framework"}
+      ]
+    },
+    "orders-db-prod": {
+      "environment": "production",
+      "health": {"status": "degraded", "p95_latency_ms": 45, "error_rate_pct": 0.0, "cpu_pct": 38, "memory_pct": 71, "storage_used_pct": 93, "write_ahead_log_gb": 410, "inactive_replication_slots": 1},
+      "deployments": []
     }
   },
   "past_tickets": [
     {"id": "INC-1042", "service": "api-staging", "title": "API latency above 2s after deploy", "resolution": "Connection pool exhausted by leaked connections. Restarted the service, then rolled back the release."},
     {"id": "INC-0987", "service": "api-prod", "title": "Intermittent 502 errors behind load balancer", "resolution": "Keep-alive timeout was shorter than the load balancer's. Raised it to 75 seconds."},
-    {"id": "INC-0911", "service": "payments-staging", "title": "TLS certificate expired", "resolution": "Renewed the certificate and fixed the renewal job's DNS permission."}
+    {"id": "INC-0911", "service": "payments-staging", "title": "TLS certificate expired", "resolution": "Renewed the certificate and fixed the renewal job's DNS permission."},
+    {"id": "INC-1077", "service": "payments-prod", "title": "502 errors on payment requests", "resolution": "Raised the payments keep-alive timeout from 30 to 75 seconds."},
+    {"id": "INC-1103", "service": "worker-staging", "title": "Background jobs stuck in queue", "resolution": "Restarted the stalled workers. The queue drained in seven minutes."},
+    {"id": "INC-1131", "service": "auth-staging", "title": "Nobody can log in to staging", "resolution": "Rolled back the release that changed the signing key. A restart had not helped."},
+    {"id": "INC-1090", "service": "orders-db-prod", "title": "Database storage above 90 percent", "resolution": "The database team dropped an inactive replication slot and extended the volume."},
+    {"id": "INC-1118", "service": "search-staging", "title": "Search slow and memory climbing", "resolution": "Restarted the service, then limited the size of the results cache."}
   ]
 }

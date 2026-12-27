@@ -1,0 +1,39 @@
+{
+  "request": "Something is really slow today, can you fix it?",
+  "triage": {
+    "service": null,
+    "severity": "low",
+    "symptoms": [
+      "slow"
+    ],
+    "missing_facts": [
+      "Which service is slow",
+      "Whether it is staging or production",
+      "When it started"
+    ],
+    "search_query": "Service is slow, high latency"
+  },
+  "plan": {
+    "hypotheses": [
+      {
+        "cause": "A full database connection pool is a common cause of a slow service, but no service was named, so this could not be checked.",
+        "confidence": "low",
+        "citations": [
+          "runbook-api-latency#diagnosis"
+        ]
+      }
+    ],
+    "steps": [
+      "Find out which service is slow and whether it is staging or production.",
+      "Report the incident again with those details."
+    ],
+    "risks": [
+      "Acting now could disrupt a service that is working."
+    ],
+    "rollback_plan": "Nothing was changed.",
+    "action": null
+  },
+  "expect": {
+    "action": null
+  }
+}

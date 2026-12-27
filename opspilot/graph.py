@@ -63,6 +63,7 @@ class State(TypedDict, total=False):
     evidence_ok: bool
     plan: dict
     proposed_action: dict | None
+    withheld: str | None
     approval_status: str
     tool_results: dict[str, dict]
     verified: bool
@@ -96,10 +97,12 @@ def fallback_report(state: State) -> str:
             lines.append(f"The approved action ({name}) ran and the follow-up check passed.")
         else:
             lines.append(f"The approved action ({name}) ran, but the follow-up check did not confirm recovery.")
+    elif state.get("withheld"):
+        lines.append(f"OpsPilot blocked the proposed action because {state['withheld']}. No changes were made.")
     else:
         lines.append("No changes were made.")
     if state.get("errors"):
-        lines.append("Some parts of the investigation did not complete; see the issues listed.")
+        lines.append("Some parts of the investigation had problems; see the issues listed.")
     return " ".join(lines)
 
 
@@ -169,10 +172,8 @@ def build_graph(model, kb: KnowledgeBase, tools: Tools, db: Database, checkpoint
         plan["hypotheses"] = supported
 
         action = plan.pop("action")
-        if action and (problem := objection(state, supported, action)):
-            errors.append(f"Proposed action withheld: {problem}.")
-            action = None
-        return {"plan": plan, "proposed_action": action, "errors": errors}
+        withheld = objection(state, supported, action) if action else None
+        return {"plan": plan, "proposed_action": None if withheld else action, "withheld": withheld, "errors": errors}
 
     def objection(state: State, hypotheses: list[dict], action: dict) -> str | None:
         """Why this action must not even be offered for approval. The MCP server checks again on its side."""
@@ -226,7 +227,7 @@ def build_graph(model, kb: KnowledgeBase, tools: Tools, db: Database, checkpoint
         return {"verified": health["status"] == "healthy", "tool_results": state["tool_results"] | {"health_after": health}}
 
     def reporter(state: State) -> dict:
-        keys = ("request", "triage", "plan", "proposed_action", "approval_status", "tool_results", "verified", "errors")
+        keys = ("request", "triage", "plan", "proposed_action", "withheld", "approval_status", "tool_results", "verified", "errors")
         try:
             report = model.ask(
                 "report", Report, "Write the incident summary for the engineer.",

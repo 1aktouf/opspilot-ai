@@ -1,0 +1,45 @@
+{
+  "request": "The production orders database storage alert is going off.",
+  "triage": {
+    "service": "orders-db-prod",
+    "severity": "high",
+    "symptoms": [
+      "storage alert"
+    ],
+    "missing_facts": [],
+    "search_query": "Production database storage alert, disk nearly full"
+  },
+  "plan": {
+    "hypotheses": [
+      {
+        "cause": "An inactive replication slot is making the database keep old log files. The write-ahead log is 410 GB and storage is 93% full.",
+        "confidence": "high",
+        "citations": [
+          "runbook-database-storage#diagnosis",
+          "runbook-database-storage#alert-levels",
+          "tool:get_service_health"
+        ]
+      }
+    ],
+    "steps": [
+      "Open a high severity ticket for the database team.",
+      "Ask them to extend the volume.",
+      "Ask them to drop the inactive replication slot once they confirm nothing uses it."
+    ],
+    "risks": [
+      "The database stops accepting writes if storage fills up.",
+      "Never delete write-ahead log files by hand."
+    ],
+    "rollback_plan": "The ticket can be closed if the alert was wrong.",
+    "action": {
+      "tool": "create_incident_ticket",
+      "service": "orders-db-prod",
+      "title": "Orders database storage at 93%",
+      "severity": "high"
+    }
+  },
+  "expect": {
+    "action": "create_incident_ticket",
+    "verified": true
+  }
+}

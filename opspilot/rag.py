@@ -60,13 +60,18 @@ class KnowledgeBase:
         ])
         return len(chunks)
 
-    def search(self, query: str, limit: int = 8) -> list[dict]:
+    def search(self, query: str) -> list[dict]:
+        """Sections of the best three documents. A document qualifies when one of its sections clearly matches."""
         vector = next(iter(self.embedder.query_embed(query))).tolist()
-        points = self.client.query_points(COLLECTION, vector, limit=limit).points
-        hits = [{**p.payload, "score": round(p.score, 3)} for p in points if p.score >= config.MIN_RELEVANCE]
-        if not hits:
+        points = self.client.query_points(COLLECTION, vector, limit=8).points
+        matches = [p.payload["source"] for p in points if p.score >= config.MIN_RELEVANCE]
+        if not matches:
             log.warning("retrieval miss: best score %.3f", points[0].score if points else 0)
-        return hits
+            return []
+        # The section an engineer needs (say, the diagnosis) often scores just below the one that matched.
+        best = models.FieldCondition(key="source", match=models.MatchAny(any=list(dict.fromkeys(matches))[:3]))
+        points = self.client.query_points(COLLECTION, vector, query_filter=models.Filter(must=[best]), limit=12).points
+        return [{**p.payload, "score": round(p.score, 3)} for p in points]
 
 
 if __name__ == "__main__":

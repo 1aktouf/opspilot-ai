@@ -1,9 +1,10 @@
+import pytest
 from conftest import decide, fetch, investigate, tools_called
 
 from opspilot.graph import Plan, Triage
 from opspilot.llm import ModelError, scenarios
 
-LATENCY, PRODUCTION, OFF_TOPIC = (s["request"] for s in scenarios())
+LATENCY, PRODUCTION, OFF_TOPIC = (s["request"] for s in scenarios()[:3])
 
 
 def test_latency_incident_end_to_end(client):
@@ -39,7 +40,27 @@ def test_production_restart_is_never_offered(client):
     incident = investigate(client, PRODUCTION)
     assert incident["status"] == "done"
     assert incident["approval"] is None
-    assert any("not a staging service" in e for e in incident["state"]["errors"])
+    assert "not a staging service" in incident["state"]["withheld"]
+    assert "blocked" in incident["state"]["report"] and incident["state"]["errors"] == []
+
+
+@pytest.mark.parametrize("scenario", scenarios(), ids=lambda s: s["request"][:40])
+def test_every_sample_incident(client, scenario):
+    """Each sample runs start to finish, with every citation backed by evidence that was really retrieved."""
+    expect = scenario["expect"]
+    incident = investigate(client, scenario["request"])
+    if "plan" in scenario:
+        scripted = [h["citations"] for h in scenario["plan"]["hypotheses"]]
+        assert [h["citations"] for h in incident["state"]["plan"]["hypotheses"]] == scripted
+    if expect["action"] is None:
+        assert incident["status"] == "done" and incident["approval"] is None
+        assert bool(incident["state"].get("withheld")) == expect.get("withheld", False)
+        return
+    assert incident["approval"]["tool"] == expect["action"]
+    decide(client, incident, True)
+    done = fetch(client, incident["id"])
+    assert done["status"] == "done" and done["state"]["errors"] == []
+    assert done["state"]["verified"] is expect["verified"]
 
 
 def test_no_evidence_means_no_plan(client):

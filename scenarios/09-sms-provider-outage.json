@@ -1,0 +1,42 @@
+{
+  "request": "Text messages are not being sent from staging.",
+  "triage": {
+    "service": "notifications-staging",
+    "severity": "medium",
+    "symptoms": [
+      "text messages not sent"
+    ],
+    "missing_facts": [],
+    "search_query": "Text messages not sending, provider errors and timeouts"
+  },
+  "plan": {
+    "hypotheses": [
+      {
+        "cause": "Calls to the SMS provider are failing, with 88% returning errors. This is either stale connections or an outage at the provider.",
+        "confidence": "medium",
+        "citations": [
+          "runbook-third-party-outage#symptoms",
+          "runbook-third-party-outage#diagnosis",
+          "tool:get_service_health"
+        ]
+      }
+    ],
+    "steps": [
+      "Check the provider's status page.",
+      "Restart notifications-staging once to rule out stale connections.",
+      "If errors continue, the fault is with the provider. Open a support case and pause text messages."
+    ],
+    "risks": [
+      "The restart will not help if the provider is down."
+    ],
+    "rollback_plan": "A restart changes no code or data, so there is nothing to undo.",
+    "action": {
+      "tool": "restart_staging_service",
+      "service": "notifications-staging"
+    }
+  },
+  "expect": {
+    "action": "restart_staging_service",
+    "verified": false
+  }
+}

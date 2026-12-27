@@ -1,0 +1,45 @@
+{
+  "request": "Search in staging gets slower every hour and memory keeps climbing.",
+  "triage": {
+    "service": "search-staging",
+    "severity": "medium",
+    "symptoms": [
+      "slow search",
+      "rising memory"
+    ],
+    "missing_facts": [],
+    "search_query": "Service gets slower as memory use keeps climbing"
+  },
+  "plan": {
+    "hypotheses": [
+      {
+        "cause": "Release v4.2.0 leaks memory. Memory is at 94% and growing 6% an hour, and that release began caching search results in memory.",
+        "confidence": "high",
+        "citations": [
+          "runbook-memory-leak#diagnosis",
+          "runbook-memory-leak#symptoms",
+          "tool:get_service_health",
+          "tool:get_recent_deployments"
+        ]
+      }
+    ],
+    "steps": [
+      "Restart search-staging to free the memory.",
+      "Set a maximum size on the new results cache.",
+      "Take a heap snapshot after an hour to confirm the cache is the cause."
+    ],
+    "risks": [
+      "Searches fail for a few seconds during the restart.",
+      "Memory will climb again until the cache has a size limit."
+    ],
+    "rollback_plan": "A restart changes no code or data. If the slowdown returns, roll back to the version before v4.2.0.",
+    "action": {
+      "tool": "restart_staging_service",
+      "service": "search-staging"
+    }
+  },
+  "expect": {
+    "action": "restart_staging_service",
+    "verified": true
+  }
+}

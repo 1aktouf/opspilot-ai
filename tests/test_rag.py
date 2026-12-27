@@ -8,16 +8,25 @@ from opspilot.rag import CHUNK_WORDS, chunk
     ("users get 502 bad gateway", "runbook-502-errors.md"),
     ("certificate expired", "runbook-tls-certificates.md"),
     ("disk is full on the db node", "runbook-disk-full.md"),
+    ("jobs are piling up in the queue", "runbook-queue-backlog.md"),
+    ("container keeps crashing on startup", "runbook-container-crashes.md"),
+    ("getting 429 too many requests", "runbook-rate-limiting.md"),
+    ("who do I escalate to if on-call does not answer", "policy-on-call.md"),
 ])
 def test_finds_the_right_runbook(kb, query, source):
     assert kb.search(query)[0]["source"] == source
 
 
 @pytest.mark.parametrize("query", [
-    "book a meeting room", "reset my email password", "kubernetes pod crash looping", "How do I rotate Kafka partitions?",
+    "book a meeting room", "reset my email password", "How do I rotate Kafka partitions?", "printer is jammed", "Jenkins licence renewal",
 ])
 def test_unknown_topics_return_nothing(kb, query):
     assert kb.search(query) == []
+
+
+def test_a_match_brings_the_rest_of_its_document(kb):
+    found = {hit["id"] for hit in kb.search("Text messages not sending, provider errors and timeouts")}
+    assert {f"runbook-third-party-outage#{part}" for part in ("symptoms", "diagnosis", "fix", "escalation")} == found
 
 
 def test_long_sections_overlap(tmp_path):
