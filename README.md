@@ -58,6 +58,7 @@ The graph is the supervisor. Routing and safety rules are ordinary code, so a mo
 | `opspilot/llm.py` | Claude, or the scripted answers |
 | `opspilot/api.py`, `opspilot/ui.py` | HTTP API and web page |
 | `kb/`, `scenarios/` | Sample documents and incidents |
+| `opspilot/evaluate.py`, `evals/` | The evaluation and its questions |
 
 ## Safety rules
 
@@ -69,6 +70,27 @@ The graph is the supervisor. Routing and safety rules are ordinary code, so a mo
 - Common password, token and key formats are removed from requests before they are stored or sent to a model. This is pattern matching, so don't rely on it for real secrets.
 
 The MCP server has no login. Compose keeps it on the private container network, so don't publish its port. Change both access tokens before letting anyone else reach the app.
+
+## Evaluation
+
+`evals/questions.json` holds 30 questions: 25 that the documents answer, and 5 that they don't. Results for the current documents:
+
+| Search | Result |
+| --- | --- |
+| A correct section was found | 24 of 25 (96%) |
+| Nothing was returned for topics the documents don't cover | 5 of 5 (100%) |
+
+The miss is "Someone saved a change but still sees the old value. Why?", which should find the replication lag runbook. It was left in because tuning search to this list would make the score meaningless.
+
+A question passes if a correct section is anywhere in the results, which hold up to 12 sections. The questions were written by the same author as the documents, so expect lower scores on real ones.
+
+The project's target is that 90% of statements in written answers are backed by a correct source. **That has not been measured yet**, because it needs a live model. Run the evaluation with:
+
+```bash
+docker compose run --rm --no-deps api python -m opspilot.evaluate
+```
+
+With a live model set in `.env`, this also scores written answers, using about 30 paid model calls. It checks that each statement cites a correct section, not that the wording matches it, so read a sample yourself too.
 
 ## Develop
 
