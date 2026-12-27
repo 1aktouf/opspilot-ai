@@ -1,4 +1,6 @@
+import json
 import time
+from urllib.parse import urlencode
 
 import httpx
 import streamlit as st
@@ -101,13 +103,16 @@ if plan := state.get("plan"):
 if sources := state.get("retrieved_sources"):
     st.subheader("Sources")
     for s in sources:
-        with st.expander(f"{s['title']}: {s['heading']} (relevance {s['score']})"):
-            st.caption(f"{s['source']}, version {s['version']}, updated {s['updated']}, owned by {s['team']}. ID: {s['id']}")
+        with st.expander(f"{s['title']}: {s['heading']}"):
+            st.caption(f"{s['source']}, version {s['version']}, updated {s['updated']}, owned by {s['team']}. Similarity {s['score']}. ID: {s['id']}")
             st.markdown(s["text"])
 
 if incident["tool_calls"]:
     st.subheader("Audit trail")
     columns = ("started_at", "agent", "tool", "args", "status", "detail")
+    if config.TRACES_URL:
+        query = urlencode({"service": "opspilot-api", "tags": json.dumps({"incident.id": incident["id"]}), "lookback": "2d"})
+        st.link_button("See timings for each agent", f"{config.TRACES_URL}/search?{query}")
     st.dataframe([{c: str(call[c]) for c in columns} for call in incident["tool_calls"]], width="stretch")
 
 if incident["status"] == "running":

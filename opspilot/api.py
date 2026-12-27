@@ -20,6 +20,7 @@ from .llm import load_model, scenarios
 from .rag import KnowledgeBase
 from .redact import redact
 from .tools import Tools
+from .tracing import setup, tracer
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +55,8 @@ def create_app(db: Database, graph, tokens: dict[str, str]) -> FastAPI:
         """Run the graph until it finishes or needs an approval."""
         thread = {"configurable": {"thread_id": incident_id}}
         try:
-            graph.invoke(step, thread)
+            with tracer.start_as_current_span("incident", attributes={"incident.id": incident_id}):
+                graph.invoke(step, thread)
             db.set_status(incident_id, "awaiting_approval" if graph.get_state(thread).next else "done")
         except Exception:
             log.exception("incident %s failed", incident_id)
@@ -112,6 +114,7 @@ def main() -> FastAPI:
     tokens = {"viewer": os.environ["VIEWER_TOKEN"], "operator": os.environ["OPERATOR_TOKEN"]}
     if not all(tokens.values()) or tokens["viewer"] == tokens["operator"]:
         raise SystemExit("VIEWER_TOKEN and OPERATOR_TOKEN must both be set, and must differ")
+    setup("opspilot-api")
     db = Database(config.DATABASE_URL)
     # shortcut: runs live in this process, so a restart fails them; move to a job queue before running replicas.
     db.fail_interrupted_runs()

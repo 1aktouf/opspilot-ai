@@ -20,6 +20,8 @@ To use a live model on any question, copy `.env.example` to `.env`, set `OPSPILO
 
 Restarting a service in the demo makes it healthy. Run `docker compose restart mcp` to break it again.
 
+To see how long each agent took, open an incident and choose **See timings for each agent**. It opens Jaeger, which runs alongside the app at http://localhost:16686. An approved incident has two traces, one before the approval and one after.
+
 ## How it works
 
 ```mermaid
@@ -53,7 +55,8 @@ The graph is the supervisor. Routing and safety rules are ordinary code, so a mo
 | `opspilot/graph.py` | Agents, routing and the rules for offering an action |
 | `opspilot/mcp_server.py` | The mock tools, which enforce approvals and the staging-only rule |
 | `opspilot/tools.py` | MCP client with timeouts, one retry for reads, and the audit trail |
-| `opspilot/rag.py` | Document chunking, indexing and search |
+| `opspilot/rag.py` | Document chunking, indexing, search and ranking |
+| `opspilot/tracing.py` | OpenTelemetry setup |
 | `opspilot/db.py` | Incidents, approvals, tickets and audit records |
 | `opspilot/llm.py` | Claude, or the scripted answers |
 | `opspilot/api.py`, `opspilot/ui.py` | HTTP API and web page |
@@ -78,11 +81,12 @@ The MCP server has no login. Compose keeps it on the private container network, 
 | Search | Result |
 | --- | --- |
 | A correct section was found | 24 of 25 (96%) |
+| A correct section was ranked first | 22 of 25 (88%) |
 | Nothing was returned for topics the documents don't cover | 5 of 5 (100%) |
 
 The miss is "Someone saved a change but still sees the old value. Why?", which should find the replication lag runbook. It was left in because tuning search to this list would make the score meaningless.
 
-A question passes if a correct section is anywhere in the results, which hold up to 12 sections. The questions were written by the same author as the documents, so expect lower scores on real ones.
+"Found" means a correct section is anywhere in the results, which hold up to 12 sections. Without the ranking model, 19 of 25 were ranked first. The questions were written by the same author as the documents, so expect lower scores on real ones.
 
 The project's target is that 90% of statements in written answers are backed by a correct source. **That has not been measured yet**, because it needs a live model. Run the evaluation with:
 

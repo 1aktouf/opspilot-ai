@@ -1,6 +1,7 @@
 """The incident workflow. The graph is the supervisor: it routes between agents and enforces policy."""
 
 import operator
+from functools import wraps
 from typing import Annotated, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -11,6 +12,7 @@ from .db import Database
 from .llm import ModelError
 from .rag import KnowledgeBase
 from .tools import ToolFailure, Tools
+from .tracing import tracer
 
 Severity = Literal["low", "medium", "high", "critical"]
 
@@ -104,6 +106,15 @@ def fallback_report(state: State) -> str:
     if state.get("errors"):
         lines.append("Some parts of the investigation had problems; see the issues listed.")
     return " ".join(lines)
+
+
+def traced(node):
+    @wraps(node)
+    def run(state: State) -> dict:
+        # Pausing for approval raises GraphInterrupt, which is not a failure worth recording.
+        with tracer.start_as_current_span(node.__name__, record_exception=False, set_status_on_exception=False):
+            return node(state)
+    return run
 
 
 def build_graph(model, kb: KnowledgeBase, tools: Tools, db: Database, checkpointer):
@@ -239,7 +250,7 @@ def build_graph(model, kb: KnowledgeBase, tools: Tools, db: Database, checkpoint
 
     g = StateGraph(State)
     for node in (triage, knowledge, diagnostics, review, planner, request_approval, approval_gate, executor, verify, reporter):
-        g.add_node(node.__name__, node)
+        g.add_node(node.__name__, traced(node))
     g.add_edge(START, "triage")
     g.add_edge("triage", "knowledge")
     g.add_edge("triage", "diagnostics")

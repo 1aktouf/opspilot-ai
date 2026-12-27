@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from . import config
 from .db import Database
+from .tracing import setup
 
 INFRASTRUCTURE = json.loads((Path(__file__).parent / "infrastructure.json").read_text(encoding="utf-8"))
 
@@ -83,5 +84,6 @@ def build_server(db: Database) -> MCPServer:
 
 
 if __name__ == "__main__":
+    setup("opspilot-tools")
     # No login of its own: keep this port on a private network, as compose.yaml does.
     build_server(Database(config.DATABASE_URL)).run("streamable-http", host="0.0.0.0", port=8001)

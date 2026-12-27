@@ -30,7 +30,10 @@ def score_search(kb: KnowledgeBase, questions: list[dict]) -> list[dict]:
     for q in questions:
         hits = kb.search(q["question"])
         found = {h["id"] for h in hits}
-        rows.append({**q, "hits": hits, "passed": bool(found & set(q["sources"])) if q["sources"] else not hits})
+        rows.append({
+            **q, "hits": hits, "first": bool(hits) and hits[0]["id"] in q["sources"],
+            "passed": bool(found & set(q["sources"])) if q["sources"] else not hits,
+        })
     return rows
 
 
@@ -66,6 +69,7 @@ def report(rows: list[dict], answers: dict | None) -> str:
     lines = [
         "| Search | Result |", "| --- | --- |",
         f"| A correct section was found | {percent(sum(r['passed'] for r in covered), len(covered))} |",
+        f"| A correct section was ranked first | {percent(sum(r['first'] for r in covered), len(covered))} |",
         f"| Nothing was returned for topics the documents don't cover | {percent(sum(r['passed'] for r in uncovered), len(uncovered))} |",
     ]
     if answers:

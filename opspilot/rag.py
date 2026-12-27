@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
 from fastembed import TextEmbedding
+from fastembed.rerank.cross_encoder import TextCrossEncoder
 from qdrant_client import QdrantClient, models
 
 from . import config
@@ -41,14 +42,19 @@ def chunk(path: Path) -> list[dict]:
     return chunks
 
 
+def searchable(c: dict) -> str:
+    return f"{c['title']}: {c['heading']}\n{c['text']}"
+
+
 class KnowledgeBase:
     def __init__(self, client: QdrantClient):
         self.client = client
         self.embedder = TextEmbedding("BAAI/bge-small-en-v1.5", cache_dir=config.MODEL_CACHE)
+        self.reranker = TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2", cache_dir=config.MODEL_CACHE)
 
     def ingest(self, folder: Path) -> int:
         chunks = [c for path in sorted(folder.glob("*.md")) for c in chunk(path)]
-        vectors = list(self.embedder.passage_embed([f"{c['title']}: {c['heading']}\n{c['text']}" for c in chunks]))
+        vectors = list(self.embedder.passage_embed([searchable(c) for c in chunks]))
         # Rebuilt from scratch so chunks of edited or deleted documents never linger.
         self.client.delete_collection(COLLECTION)
         self.client.create_collection(
@@ -61,17 +67,27 @@ class KnowledgeBase:
         return len(chunks)
 
     def search(self, query: str) -> list[dict]:
-        """Sections of the best three documents. A document qualifies when one of its sections clearly matches."""
+        """Sections of the best three documents, most useful first.
+
+        A document qualifies when one of its sections clearly matches. `score` is that vector similarity;
+        the order comes from a second model that reads the query and each section together.
+        """
         vector = next(iter(self.embedder.query_embed(query))).tolist()
         points = self.client.query_points(COLLECTION, vector, limit=8).points
-        matches = [p.payload["source"] for p in points if p.score >= config.MIN_RELEVANCE]
+        ranks = self.reranker.rerank(query, [searchable(p.payload) for p in points])
+        matches = [
+            p.payload["source"] for p, rank in zip(points, ranks)
+            if p.score >= config.MIN_RELEVANCE or rank >= config.MIN_RANK
+        ]
         if not matches:
             log.warning("retrieval miss: best score %.3f", points[0].score if points else 0)
             return []
         # The section an engineer needs (say, the diagnosis) often scores just below the one that matched.
         best = models.FieldCondition(key="source", match=models.MatchAny(any=list(dict.fromkeys(matches))[:3]))
         points = self.client.query_points(COLLECTION, vector, query_filter=models.Filter(must=[best]), limit=12).points
-        return [{**p.payload, "score": round(p.score, 3)} for p in points]
+        hits = [{**p.payload, "score": round(p.score, 3)} for p in points]
+        ranks = self.reranker.rerank(query, [searchable(h) for h in hits])
+        return [hit for _, hit in sorted(zip(ranks, hits), key=lambda pair: -pair[0])]
 
 
 if __name__ == "__main__":
