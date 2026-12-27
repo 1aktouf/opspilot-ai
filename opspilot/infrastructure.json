@@ -1,0 +1,31 @@
+{
+  "services": {
+    "api-staging": {
+      "environment": "staging",
+      "health": {"status": "degraded", "p95_latency_ms": 2380, "error_rate_pct": 4.1, "cpu_pct": 31, "memory_pct": 58, "db_pool_in_use": 20, "db_pool_size": 20},
+      "after_restart": {"status": "healthy", "p95_latency_ms": 180, "error_rate_pct": 0.1, "cpu_pct": 24, "memory_pct": 41, "db_pool_in_use": 3, "db_pool_size": 20},
+      "deployments": [
+        {"version": "v2.14.0", "minutes_ago": 42, "author": "ci-bot", "summary": "Add retry wrapper around order queries"},
+        {"version": "v2.13.2", "minutes_ago": 2960, "author": "ci-bot", "summary": "Update logging format"}
+      ]
+    },
+    "api-prod": {
+      "environment": "production",
+      "health": {"status": "degraded", "p95_latency_ms": 1240, "error_rate_pct": 1.2, "cpu_pct": 44, "memory_pct": 61, "db_pool_in_use": 38, "db_pool_size": 40},
+      "deployments": [
+        {"version": "v2.13.2", "minutes_ago": 1510, "author": "ci-bot", "summary": "Update logging format"}
+      ]
+    },
+    "payments-staging": {
+      "environment": "staging",
+      "health": {"status": "healthy", "p95_latency_ms": 210, "error_rate_pct": 0.0, "cpu_pct": 18, "memory_pct": 39, "db_pool_in_use": 4, "db_pool_size": 20},
+      "after_restart": {"status": "healthy", "p95_latency_ms": 205, "error_rate_pct": 0.0, "cpu_pct": 17, "memory_pct": 35, "db_pool_in_use": 2, "db_pool_size": 20},
+      "deployments": []
+    }
+  },
+  "past_tickets": [
+    {"id": "INC-1042", "service": "api-staging", "title": "API latency above 2s after deploy", "resolution": "Connection pool exhausted by leaked connections. Restarted the service, then rolled back the release."},
+    {"id": "INC-0987", "service": "api-prod", "title": "Intermittent 502 errors behind load balancer", "resolution": "Keep-alive timeout was shorter than the load balancer's. Raised it to 75 seconds."},
+    {"id": "INC-0911", "service": "payments-staging", "title": "TLS certificate expired", "resolution": "Renewed the certificate and fixed the renewal job's DNS permission."}
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "request": "The coffee machine on the third floor is broken.",
+  "triage": {"service": null, "severity": "low", "symptoms": ["coffee machine not working"], "missing_facts": [], "search_query": "Broken coffee machine on the third floor"}
+}

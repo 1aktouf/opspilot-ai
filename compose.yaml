@@ -1,0 +1,66 @@
+x-app: &app
+  build: .
+  image: opspilot
+  environment: &env
+    DATABASE_URL: postgresql://opspilot:opspilot@postgres:5432/opspilot
+    QDRANT_URL: http://qdrant:6333
+    MCP_URL: http://mcp:8001/mcp
+    API_URL: http://api:8000
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: opspilot
+      POSTGRES_PASSWORD: opspilot
+    volumes: [postgres:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: pg_isready -U opspilot -h 127.0.0.1
+      interval: 2s
+      retries: 30
+
+  qdrant:
+    image: qdrant/qdrant:v1.21.0
+    volumes: [qdrant:/qdrant/storage]
+
+  ingest:
+    <<: *app
+    command: python -m opspilot.rag
+    restart: on-failure:10  # Qdrant's image has no tool for a health check
+    depends_on: [qdrant]
+
+  # Not published: only the other containers can reach the tools.
+  mcp:
+    <<: *app
+    command: python -m opspilot.mcp_server
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  api:
+    <<: *app
+    command: uvicorn --factory opspilot.api:main --host 0.0.0.0 --port 8000
+    environment:
+      <<: *env
+      OPSPILOT_MODEL: ${OPSPILOT_MODEL:-scripted}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VIEWER_TOKEN: ${VIEWER_TOKEN:-demo-viewer}
+      OPERATOR_TOKEN: ${OPERATOR_TOKEN:-demo-operator}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      ingest: {condition: service_completed_successfully}
+      mcp: {condition: service_started}
+
+  ui:
+    <<: *app
+    command: streamlit run opspilot/ui.py --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false
+    environment:
+      <<: *env
+      PYTHONPATH: /app
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on: [api]
+
+volumes:
+  postgres:
+  qdrant:
